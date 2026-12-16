@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 202" width="1120" height="202" role="img" aria-labelledby="title desc">
+  <title id="title">Steam Supply Bot</title>
+  <desc id="desc">Market data, backtesting and paper trading. Python 3.11+, FastAPI and SQLite.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#0c1728"/><stop offset="1" stop-color="#102944"/></linearGradient>
+    <linearGradient id="fill" x2="0" y2="1"><stop stop-color="#42e6c0" stop-opacity=".32"/><stop offset="1" stop-color="#42e6c0" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="48" height="34" patternUnits="userSpaceOnUse"><path d="M48 0H0V34" fill="none" stroke="#8abce9" stroke-opacity=".17"/></pattern>
+  </defs>
+  <rect width="1120" height="202" rx="18" fill="url(#bg)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M45 70 84 48 123 70 84 92Z" stroke="#76adff" stroke-width="8"/>
+    <path d="m45 93 39 22 39-22M45 116l39 22 39-22" stroke="#55e8c0" stroke-width="8"/>
+  </g>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="160" y="82" font-size="47" font-weight="700" fill="#f1f6ff">Steam Supply Bot</text>
+    <text x="162" y="115" font-size="18" fill="#b4cbe7">Market data   /   Backtesting   /   Paper trading</text>
+    <g font-size="14" font-weight="600" text-anchor="middle">
+      <rect x="162" y="137" width="120" height="29" rx="7" fill="#1d3f67"/><text x="222" y="157" fill="#aedaff">Python 3.11+</text>
+      <rect x="292" y="137" width="93" height="29" rx="7" fill="#113f41"/><text x="338" y="157" fill="#80f1cc">FastAPI</text>
+      <rect x="395" y="137" width="88" height="29" rx="7" fill="#302d51"/><text x="439" y="157" fill="#d8c1ff">SQLite</text>
+    </g>
+  </g>
+  <g transform="translate(615 17)">
+    <rect width="480" height="170" fill="url(#grid)"/>
+    <path d="M0 114 36 107 65 120 94 81 125 92 166 57 199 77 225 70 253 105 288 89 322 103 360 65 384 79 421 36 449 52 478 42V170H0Z" fill="url(#fill)"/>
+    <g fill="none" stroke-linejoin="round">
+      <path d="M0 116Q86 115 144 88T248 92T346 91T478 63" stroke="#76aaff" stroke-width="2.5" stroke-dasharray="6 6"/>
+      <path d="M0 114 36 107 65 120 94 81 125 92 166 57 199 77 225 70 253 105 288 89 322 103 360 65 384 79 421 36 449 52 478 42" stroke="#55e8c0" stroke-width="3.5"/>
+    </g>
+    <circle cx="421" cy="36" r="13" fill="#55e8c0" opacity=".19"/><circle cx="421" cy="36" r="5" fill="#55e8c0"/>
+  </g>
+</svg>

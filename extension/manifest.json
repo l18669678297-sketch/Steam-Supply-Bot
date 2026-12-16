@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Steam Supply Bot 桥接",
+  "version": "1.6.0",
+  "description": "把浏览器里已登录的 Steam cookie 一键推给本地供货机器人，并可读取钱包余额与 CS2 库存",
+  "permissions": [
+    "cookies",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://steamcommunity.com/*",
+    "https://store.steampowered.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://*.uuyp.com/*",
+    "https://*.youpin898.com/*",
+    "https://uuyp.com/*",
+    "https://youpin898.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Steam Supply Bot 桥接"
+  },
+  "icons": {
+    "128": "icon128.png"
+  }
+}

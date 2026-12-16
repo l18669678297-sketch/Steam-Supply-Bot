@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>安装浏览器扩展 · Steam Supply Bot</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--dim:#8b949e;
+        --ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:15px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:820px;margin:0 auto;padding:36px 28px 60px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:26px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:11px;
+        padding:18px 22px;margin-bottom:16px;position:relative}
+  .num{position:absolute;left:-1px;top:-1px;width:42px;height:42px;
+       background:#1f6feb;border-radius:11px 0 11px 0;display:flex;
+       align-items:center;justify-content:center;font-weight:700;font-size:17px}
+  .step h2{font-size:16px;margin:0 0 10px 52px}
+  .step .body{margin-left:52px}
+  code{background:#21262d;padding:3px 8px;border-radius:5px;font-size:14px;
+       user-select:all;word-break:break-all}
+  .big{display:block;background:#0d1117;border:1px solid var(--line);
+       border-radius:8px;padding:12px 14px;margin:10px 0;font-size:16px;
+       user-select:all;word-break:break-all}
+  button{background:#1f6feb;border:1px solid #1f6feb;color:#fff;border-radius:7px;
+         padding:8px 16px;font:inherit;font-size:13.5px;font-weight:600;
+         cursor:pointer;margin-top:6px}
+  button:hover{background:#388bfd}
+  button.done{background:#238636;border-color:#238636}
+  .warn{background:#2b2310;border:1px solid #7d6216;color:var(--warn);
+        border-radius:9px;padding:14px 18px;margin:22px 0;font-size:13.5px;
+        line-height:1.8}
+  .warn b{color:#f0c040}
+  .ok{background:#0d2818;border:1px solid #1f6f33;border-radius:9px;
+      padding:14px 18px;margin:22px 0;font-size:13.5px;color:var(--ok)}
+  details{margin-top:26px;color:var(--dim);font-size:13px}
+  summary{cursor:pointer;color:var(--acc)}
+  ul{padding-left:22px}
+  li{margin:5px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>安装浏览器扩展</h1>
+  <div class="sub">Steam Supply Bot 桥接 —— 一键把浏览器里的 Steam 登录态交给本地服务</div>
+
+  <div class="warn">
+    <b>先看一眼这个：</b>如果你刚才看到过「获取打开此 'chrome' 链接的应用 /
+    请尝试在 Microsoft Store 中查找」的弹窗 ——<br>
+    那是因为 <code>chrome://extensions/</code> 被输到了 <b>Windows</b> 里
+    （资源管理器地址栏、运行框、或者点了聊天里的链接）。<br>
+    Windows 不认 <code>chrome:</code> 这个协议，所以弹那个框。<br><br>
+    <b>它必须输在 Chrome 浏览器自己的地址栏里</b>，也就是最上面显示网址的那一行。
+  </div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <h2>打开 Chrome 的扩展管理页</h2>
+    <div class="body">
+      <p style="margin:0 0 6px">用下面任意一种方式：</p>
+      <p style="margin:0 0 4px"><b>方式 A · 点菜单（最不容易错）</b></p>
+      <p style="margin:0 0 12px;color:var(--dim)">
+        点 Chrome 右上角的 <b>三个点 ⋮</b> → <b>扩展程序</b> → <b>管理扩展程序</b>
+      </p>
+      <p style="margin:0 0 4px"><b>方式 B · 地址栏输入</b></p>
+      <p style="margin:0;color:var(--dim)">
+        点一下 Chrome 最上面的地址栏（现在是网址的地方），输入下面这串，回车：
+      </p>
+      <div class="big">chrome://extensions/</div>
+      <button onclick="copyText('chrome://extensions/', this)">复制这串</button>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <h2>打开「开发者模式」</h2>
+    <div class="body">
+      <p style="margin:0;color:var(--dim)">
+        扩展页的 <b>右上角</b>有一个「开发者模式」开关，把它打开（变成蓝色）。
+      </p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <h2>加载扩展文件夹</h2>
+    <div class="body">
+      <p style="margin:0 0 6px;color:var(--dim)">
+        左上角会出现「<b>加载已解压的扩展程序</b>」按钮，点它，
+        然后在弹出的文件对话框里粘贴下面这个路径（<code>Ctrl+V</code>），回车：
+      </p>
+      <div class="big" id="extPath">加载中…</div>
+      <button onclick="copyPath(this)" id="btnPath">复制路径</button>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <h2>固定扩展并绑定</h2>
+    <div class="body">
+      <p style="margin:0;color:var(--dim)">
+        装好后工具栏会出现一个蓝色的 <b>S</b> 图标。点拼图图标 🧩 把它固定出来，<br>
+        然后点它 → 面板里点「<b>绑定到供货机器人</b>」。
+      </p>
+    </div>
+  </div>
+
+  <div class="ok">
+    <b>绑定成功的标志：</b><br>
+    面板里「Steam 登录」显示「已登录」，下面三行都显示字符数或「存在」，
+    点绑定后提示「✓ 账号 acc1 绑定成功 · 钱包余额 xxx」。
+  </div>
+
+  <details>
+    <summary>还是打不开 chrome://extensions/ ？</summary>
+    <ul>
+      <li>确认用的是 <b>Chrome</b> 或 <b>Edge</b>，不是 360 / QQ / 搜狗浏览器</li>
+      <li>Edge 的地址不一样：<code>edge://extensions/</code></li>
+      <li>如果 Chrome 地址栏输入后跳到搜索页，说明它把输入当搜索词了 ——
+          输完整地址后按 <b>Tab</b> 再回车，或先输入 <code>chrome</code> 看有没有补全</li>
+      <li>公司电脑可能被组策略禁用扩展页，那种情况装不了扩展</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>不想装扩展，怎么手工绑定？</summary>
+    <ul>
+      <li>打开 <a href="http://127.0.0.1:8800/?tab=account" style="color:#58a6ff">
+          http://127.0.0.1:8800/?tab=account</a></li>
+      <li>在 Chrome 里 <code>F12</code> → Network → 刷新 → 右键任一条
+          <code>steamcommunity.com</code> 请求 → Copy → Copy as cURL</li>
+      <li>粘到页面的大框里，自动解析</li>
+    </ul>
+  </details>
+
+</div>
+
+<script>
+const folder = new URL('./extension', location.href);
+const EXT = folder.protocol === 'file:'
+  ? decodeURIComponent(folder.pathname).replace(/^\/([A-Za-z]:\/)/, '$1').replace(/\//g, '\\')
+  : 'extension';
+document.getElementById('extPath').textContent = EXT;
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '已复制 ✓';
+    btn.classList.add('done');
+    setTimeout(() => { btn.textContent = '复制这串'; btn.classList.remove('done'); }, 2000);
+  } catch (e) {
+    alert('复制失败，请手动选中复制：\n' + text);
+  }
+}
+
+function copyPath(btn) {
+  copyText(EXT, btn);
+}
+</script>
+</body>
+</html>

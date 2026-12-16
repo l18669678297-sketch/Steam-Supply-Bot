@@ -1,0 +1,37 @@
+{
+  "accounts": [
+    {
+      "account": "acc1",
+      "proxy_id": "residential-cn-001",
+      "proxy_url": "http://user:pass@PROXY_HOST_1:PORT",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "accept_language": "zh-CN,zh;q=0.9,en;q=0.8",
+      "timezone": "Asia/Shanghai",
+      "enabled": true,
+      "note": "cookie 走 keyring: keyring set steam-supply-bot acc1:steamLoginSecure",
+      "cookies": {}
+    },
+    {
+      "account": "acc2",
+      "proxy_id": "residential-cn-002",
+      "proxy_url": "http://user:pass@PROXY_HOST_2:PORT",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+      "accept_language": "zh-CN,zh;q=0.9",
+      "timezone": "Asia/Shanghai",
+      "enabled": true,
+      "note": "cookie 走 keyring: keyring set steam-supply-bot acc1:steamLoginSecure",
+      "cookies": {}
+    },
+    {
+      "account": "acc3",
+      "proxy_id": "residential-cn-003",
+      "proxy_url": "http://user:pass@PROXY_HOST_3:PORT",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36",
+      "accept_language": "zh-CN,zh;q=0.9,en-US;q=0.7,en;q=0.6",
+      "timezone": "Asia/Shanghai",
+      "enabled": true,
+      "note": "cookie 走 keyring: keyring set steam-supply-bot acc1:steamLoginSecure",
+      "cookies": {}
+    }
+  ]
+}

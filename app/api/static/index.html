@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steam Supply Bot · 控制台</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="jsfail" style="display:none;background:#7d2429;color:#fff;padding:10px 20px;font-size:12px;white-space:pre-wrap;font-family:monospace"></div>
+<script>
+window.__errs = [];
+function __showErr(txt){
+  window.__errs.push(txt);
+  var d = document.getElementById('jsfail');
+  if(!d) return;
+  d.style.display='block';
+  d.textContent += txt + '\n';
+}
+window.addEventListener('error', function(e){
+  __showErr('[JS 错误] ' + e.message + '  @ ' +
+    String(e.filename||'').split('/').pop() + ':' + e.lineno + ':' + e.colno);
+});
+window.addEventListener('unhandledrejection', function(e){
+  var m = (e.reason && (e.reason.message || e.reason)) || 'unknown';
+  __showErr('[Promise 未处理] ' + m);
+});
+</script>
+
+<header>
+  <div class="hrow">
+    <div class="brand">Steam Supply Bot <small>饰品跨市场供货</small></div>
+    <span id="modeBadge" class="badge">…</span>
+    <span id="dbBadge" class="badge">…</span>
+    <span id="accBadge" class="badge">…</span>
+    <span id="venueBadge" class="badge">…</span>
+    <span class="spacer"></span>
+    <span id="clock" class="dim" style="font-size:11.5px"></span>
+    <button onclick="refreshAll()" title="刷新">刷新</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="on">概览</button>
+    <button data-tab="account">Steam 账号</button>
+    <button data-tab="venues">平台 API</button>
+    <button data-tab="collect">采集</button>
+    <button data-tab="backtest">回测</button>
+    <button data-tab="select">选品</button>
+    <button data-tab="execute">执行</button>
+    <button data-tab="inventory">我的库存</button>
+    <button data-tab="paper">模拟交易</button>
+    <button data-tab="assets">库存资金</button>
+    <button data-tab="settings">设置</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ═══════════ 概览 ═══════════ -->
+<section class="tab on" id="tab-overview">
+  <div class="grid">
+    <div class="card">
+      <h2>运行环境</h2>
+      <div class="kv" id="ovEnv"></div>
+    </div>
+    <div class="card">
+      <h2>数据存量</h2>
+      <div class="kv" id="ovDb"></div>
+    </div>
+    <div class="card">
+      <h2>费率与门槛</h2>
+      <div class="kv" id="ovFees"></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card wide">
+      <h2>开始使用 <span class="hint">按顺序走完一遍，就知道系统能不能用</span></h2>
+      <ol class="steps">
+        <li><b>初始化</b> — 建表 + 资金池（只需一次）<button style="margin-left:10px" onclick="doInit()" id="btnInit">初始化</button></li>
+        <li><b>绑定 Steam 账号</b> — 去「Steam 账号」页填三个 cookie</li>
+        <li><b>采集行情</b> — 没有历史数据就算不出分位；没有 cookie 可先用合成数据</li>
+        <li><b>回测</b> — 看这套策略在你的标的上到底中不中，这比任何参数都重要</li>
+        <li><b>选品</b> — 出资金约束下的最优清单</li>
+        <li><b>执行</b> — 先 DRY_RUN 跑两周，确认无误再考虑 LIVE</li>
+      </ol>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card wide">
+      <h2>最近任务</h2>
+      <div id="ovTasks" class="empty">还没有任务</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ Steam 账号 ═══════════ -->
+<section class="tab" id="tab-account">
+  <div class="grid">
+
+    <div class="card wide">
+      <h2>从浏览器读取 <span class="hint">先点这里试试，能自动就省事</span></h2>
+      <div class="btnrow" style="margin-top:0;margin-bottom:10px">
+        <button onclick="doBrowserScan()" id="btnScan">扫描本机浏览器</button>
+        <span class="dim" style="align-self:center;font-size:11.5px">
+          Chrome / Edge / Brave / Vivaldi / 360 极速 / QQ 浏览器
+        </span>
+      </div>
+      <div id="scanResult"></div>
+      <div class="dim" style="font-size:11.5px;line-height:1.85;margin-top:10px">
+        <b>读不到是正常的：</b>Chrome 127+ / Edge 158 把 cookie 换成了
+        <code>v20</code>（App-Bound Encryption），密钥绑定了浏览器可执行文件和
+        profile 路径，普通程序解不开。这是浏览器厂商 2024 年的安全升级，
+        不是权限没配好 —— 遇到就往下用「整段粘贴」，二十秒的事。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>整段粘贴 <span class="hint">推荐</span></h2>
+      <div class="field">
+        <label>把 Cookie 整段贴进来</label>
+        <textarea id="cookieHeader" rows="5" spellcheck="false"
+          placeholder="方式①（最简单）：F12 → Network → 右键任一条 steamcommunity.com 请求 → Copy → Copy as cURL → 整段粘这里&#10;&#10;方式②：Headers → Request Headers → 复制 Cookie: 后面整段&#10;&#10;也支持每行一个 name=value、Copy as JSON"></textarea>
+        <small>粘完自动解析出 3 个 cookie，解析不出来会告诉你缺哪个</small>
+      </div>
+      <div id="parseMsg"></div>
+      <div class="hr"></div>
+      <div class="field">
+        <label>或者：拖入 DevTools 导出的 HAR 文件</label>
+        <input type="file" id="harUpload" accept=".har,.json,application/json">
+        <small>F12 → Network → 右键任一请求 → Save all as HAR with content。
+          比复制一千多字符的 JWT 可靠</small>
+      </div>
+      <div id="harMsg"></div>
+      <div class="hr"></div>
+      <div class="field">
+        <label>账号名<b>*</b></label>
+        <input id="accName" placeholder="acc1" value="acc1">
+        <small>仅本地标识，随便起</small>
+      </div>
+      <div class="field">
+        <label>代理（可选）</label>
+        <input id="accProxy" placeholder="http://user:pass@host:port">
+        <small>要用就和后续运行保持一致</small>
+      </div>
+      <div class="btnrow">
+        <button class="primary" onclick="doBindAccount()" id="btnBindAcc">绑定并验证</button>
+        <button onclick="doCheckAccounts()" id="btnCheckAcc">校验全部</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>怎么拿到这段 Cookie</h2>
+      <ol class="steps">
+        <li>浏览器登录 Steam，先打开一次
+          <code>steamcommunity.com/market/</code>，确认能看到市场页</li>
+        <li><code>F12</code> → <b>Network / 网络</b> 标签</li>
+        <li>刷新页面，在请求列表里点任意一条
+          <code>steamcommunity.com</code> 的请求</li>
+        <li>右侧 <b>Headers → Request Headers</b>，找到
+          <code>Cookie:</code> 那一行，复制<b>冒号后面整段</b></li>
+        <li>粘到左边的大框里，会自动解析</li>
+      </ol>
+      <div class="hr"></div>
+      <div class="warnbox" style="margin:0;font-size:11.5px">
+        <b>不要用 Application 面板逐个复制</b> ——
+        <code>steamLoginSecure</code> 有一千多字符，双击全选经常选不全，
+        是最常见的失败原因。Network 面板复制整行一次搞定。
+      </div>
+      <div class="hr"></div>
+      <div class="dim" style="font-size:11.5px;line-height:1.8">
+        <b>或者手工填三个值：</b>Application → Cookies →
+        <code>https://steamcommunity.com</code>，逐个复制到下方的框里。
+        <code>steamLoginSecure</code> 是 httpOnly，控制台
+        <code>document.cookie</code> 读不到，必须在面板里看。
+      </div>
+      <div class="hr"></div>
+      <div class="frow">
+        <div class="field" style="grid-column:1/-1">
+          <label>steamLoginSecure（手工填时用）</label>
+          <textarea id="ckLogin" rows="3" spellcheck="false"
+            placeholder="76561198…%7C%7CeyJhbGciOi…"></textarea>
+        </div>
+        <div class="field">
+          <label>sessionid</label>
+          <input id="ckSession" placeholder="24 位十六进制">
+        </div>
+        <div class="field">
+          <label>browserid</label>
+          <input id="ckBrowser" placeholder="24 位十六进制">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="card wide">
+      <h2>已绑定账号</h2>
+      <div id="accList" class="empty">加载中…</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 平台 API ═══════════ -->
+<section class="tab" id="tab-venues">
+  <div class="card wide" style="margin-bottom:14px">
+    <h2>A 线的货源 <span class="hint">绑定后选品会用真实第三方价，替代「Steam 价 × 折扣」的估算</span></h2>
+    <div id="venueList" class="empty">加载中…</div>
+    <div class="hr"></div>
+    <div style="font-size:11.5px;color:var(--faint);line-height:1.7">
+      凭证只写入 Windows 凭据管理器，本页只回显掩码。
+      签名规则因平台而异（字段顺序 / MD5 还是 HMAC / 大小写 / 毫秒还是秒），
+      点「看签名」可摊开当前构造过程，对着平台文档核对后改
+      <code>app/venues/adapters.py</code> 里的 <code>SignSpec</code>。
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 采集 ═══════════ -->
+<section class="tab" id="tab-collect">
+  <div class="grid">
+    <div class="card">
+      <h2>采集真实行情 <span class="hint">需要已绑定且有效的 Steam cookie</span></h2>
+      <div class="frow">
+        <div class="field"><label>轮数</label><input id="csRounds" type="number" value="5"></div>
+        <div class="field"><label>轮间隔（秒）</label><input id="csInterval" type="number" value="35"></div>
+        <div class="field"><label>标的数量</label><input id="csTargets" type="number" value="15"></div>
+      </div>
+      <div class="field">
+        <small>单 IP 约 20 次/分，系统已压到 18/min。每轮对每个标的发 2 次请求。
+        想攒两个月历史就设轮数 2000、间隔 35 挂着跑，Ctrl 不需要管，随时可取消。</small>
+      </div>
+      <div class="btnrow">
+        <button class="primary" onclick="doCollectSteam()" id="btnCS">开始采集</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>生成合成行情 <span class="hint">离线，用于跑通流程</span></h2>
+      <div class="frow">
+        <div class="field"><label>天数</label><input id="syDays" type="number" value="75"></div>
+        <div class="field"><label>步长（分钟）</label><input id="syStep" type="number" value="30"></div>
+        <div class="field"><label>标的数量</label><input id="syTargets" type="number" value="15"></div>
+      </div>
+      <div class="warnbox">
+        合成数据是 OU 均值回归过程，<b>回测胜率不代表真实市场</b>。
+        它的用途是验证代码路径，以及在没有 cookie 时熟悉流程。
+      </div>
+      <div class="btnrow">
+        <button onclick="doCollectSync()" id="btnSY">生成</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 回测 ═══════════ -->
+<section class="tab" id="tab-backtest">
+  <div class="grid">
+    <div class="card">
+      <h2>回测参数</h2>
+      <div class="frow">
+        <div class="field"><label>天数</label><input id="btDays" type="number" value="75"></div>
+        <div class="field"><label>采样步长（小时）</label><input id="btStep" type="number" value="6"></div>
+        <div class="field"><label>余额折扣</label><input id="btDiscount" type="number" step="0.01" placeholder="留空用 .env 值"></div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="btSweep" checked style="width:auto;margin-right:6px">
+        跑 MIN_ROI 敏感性扫描 + regime 过滤效果</label>
+        <small>多花几秒，但能看出门槛该定多少、低价期过滤到底值多少钱</small>
+      </div>
+      <div class="btnrow"><button class="primary" onclick="doBacktest()" id="btnBT">开始回测</button></div>
+    </div>
+    <div class="card">
+      <h2>怎么读结果</h2>
+      <div style="font-size:12px;color:var(--dim);line-height:1.85">
+        <div><b class="pos">by_route</b> — A 线可行 / B 线多半不成立（市场结构决定，不是 bug）</div>
+        <div><b class="pos">by_regime</b> — 低价期过滤提了多少胜率</div>
+        <div><b class="pos">sweep</b> — 门槛越高单笔越肥但机会越少。看 trades 掉到几位数</div>
+        <div class="hr"></div>
+        <div>扣完 15% 手续费 + 8 天计息后，MIN_ROI=4% 并不容易过。
+        CS2 主流刀/手套跨市场价差常年 5%~12%，真要击穿门槛的往往是贴纸、收藏品、赛事品类。</div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px"><div class="card wide" id="btResult"><h2>结果</h2><div class="empty">还没有跑过回测</div></div></div>
+</section>
+
+<!-- ═══════════ 选品 ═══════════ -->
+<section class="tab" id="tab-select">
+  <div class="grid">
+    <div class="card">
+      <h2>选品参数</h2>
+      <div class="frow">
+        <div class="field"><label>本金（现金）</label><input id="seCapital" type="number" value="30000"></div>
+        <div class="field"><label>日资金成本</label><input id="seRate" type="number" step="0.0001" value="0.0005"></div>
+        <div class="field"><label>余额折扣</label><input id="seDiscount" type="number" step="0.01" value="0.20"></div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="seUseVenues" style="width:auto;margin-right:6px">
+        用已绑定的平台 API 拉真实第三方价</label>
+        <small>不勾就用「Steam 价 ×(1-折扣)」估算</small>
+      </div>
+      <div class="btnrow"><button class="primary" onclick="doSelect()" id="btnSE">跑选品</button></div>
+      <div class="hr"></div>
+      <div style="font-size:11.5px;color:var(--faint);line-height:1.75">
+        本金 5000 时单品上限只有 750 元，CS2 主流标的进不了候选 —— 这是资金约束的正确结果。
+        想买贵货就把本金加到 3 万以上。
+      </div>
+    </div>
+    <div class="card">
+      <h2>信号概况</h2>
+      <div id="seSignals" class="empty">跑一次选品后显示</div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px"><div class="card wide" id="seResult"><h2>最优清单</h2><div class="empty">还没有跑过选品</div></div></div>
+</section>
+
+<!-- ═══════════ 执行 ═══════════ -->
+<section class="tab" id="tab-execute">
+  <div class="grid">
+    <div class="card">
+      <h2>执行参数</h2>
+      <div class="frow">
+        <div class="field"><label>本金</label><input id="exCapital" type="number" value="30000"></div>
+        <div class="field"><label>限定账号</label><input id="exAccount" placeholder="留空=全部"></div>
+        <div class="field"><label>幂等批次</label><input id="exTag" placeholder="留空=当天"></div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="exSell" style="width:auto;margin-right:6px">
+        同时把已到期的可用资产挂出去卖</label>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="exSyncCap" checked style="width:auto;margin-right:6px">
+        把 cash 池对齐到上面的本金</label>
+      </div>
+      <div class="hr"></div>
+      <div class="field">
+        <label style="color:var(--bad)">真实下单（LIVE）</label>
+        <input id="exLiveConfirm" placeholder="输入 LIVE 才启用真实下单">
+        <small>不填 = DRY_RUN，只算不下单。LIVE 会动真钱</small>
+      </div>
+      <div class="btnrow"><button class="primary" onclick="doExecute()" id="btnEX">执行</button></div>
+    </div>
+    <div class="card">
+      <h2>安全阀 <span class="hint">这些是代码里的硬约束，不是建议</span></h2>
+      <div class="kv" id="exGuards"></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px"><div class="card wide" id="exResult"><h2>执行报告</h2><div class="empty">还没有执行过</div></div></div>
+</section>
+
+<!-- ═══════════ 库存资金 ═══════════ -->
+<section class="tab" id="tab-inventory">
+  <div class="card wide">
+    <h2>我的库存 <span class="hint">CS2 饰品 · 每页 40 件</span>
+      <span id="invSummary" class="hint" style="float:right"></span></h2>
+    <div class="btnrow" style="margin-bottom:12px">
+      <button onclick="loadInventory(true)" id="btnInvSync">立即同步库存</button>
+      <input id="invSearch" placeholder="搜索中文名 / 类型 / 标签"
+             style="flex:1;min-width:180px;background:#0d1117;border:1px solid #30363d;
+                    border-radius:6px;padding:6px 10px;color:#e6edf3;font:inherit;font-size:12px">
+      <select id="invFilter" style="background:#0d1117;border:1px solid #30363d;
+              border-radius:6px;padding:6px 10px;color:#e6edf3;font:inherit;font-size:12px">
+        <option value="">全部</option>
+        <option value="tradable">可交易</option>
+        <option value="locked">锁定中</option>
+        <option value="marketable">可上架</option>
+      </select>
+    </div>
+    <div id="invGames" class="inv-games"></div>
+    <div id="invGrid" class="inv-grid"></div>
+    <div id="invPager" class="pager"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-paper">
+
+  <!-- 顶部统计 -->
+  <div class="paper-stats" id="paperStats"></div>
+
+  <!-- 收益曲线 -->
+  <div class="card wide">
+    <h2>收益曲线 <span class="hint">已结算的累计盈亏</span>
+      <span id="paperCurveHint" class="hint" style="float:right"></span></h2>
+    <div id="paperCurve" class="curve-box"></div>
+  </div>
+
+  <!-- 持仓 -->
+  <div class="card wide">
+    <h2>冷静期中 <span class="hint">满 7 天后自动结算</span>
+      <span id="paperOpenCount" class="hint" style="float:right"></span></h2>
+    <div class="btnrow" style="margin-bottom:12px">
+      <button onclick="doPaperBuy()" id="btnPaperBuy">模拟买入（按选品）</button>
+      <button onclick="doPaperSettle()" id="btnPaperSettle">立即结算到期</button>
+      <button onclick="loadPaper()" class="ghost">刷新</button>
+    </div>
+    <div id="paperOpen" class="paper-list"></div>
+  </div>
+
+  <!-- 已结算 -->
+  <div class="card wide">
+    <h2>结算记录 <span class="hint">赚了还是亏了</span></h2>
+    <div id="paperSettled"></div>
+  </div>
+
+</section>
+
+<section class="tab" id="tab-assets">
+  <div class="grid">
+    <div class="card"><h2>资金池</h2><div class="kv" id="asPools"></div></div>
+    <div class="card"><h2>资产状态机</h2><div class="kv" id="asStates"></div>
+      <div class="btnrow" style="margin-top:10px">
+        <button onclick="doMature()" id="btnMat">推进冷却到期</button>
+        <button onclick="doSyncInventory()" id="btnSyncInv">同步余额和库存</button>
+      </div>
+    </div>
+    <div class="card wide"><h2>账号快照 <span class="hint">余额 / CS2 库存</span>
+      <span id="snapAuto" class="hint" style="float:right"></span></h2>
+      <div id="snapBox" class="empty">还没有同步过</div>
+    </div>
+    <div class="card"><h2>最近订单</h2><div id="asOrders" class="empty">无</div></div>
+  </div>
+</section>
+
+<!-- ═══════════ 设置 ═══════════ -->
+<section class="tab" id="tab-settings">
+  <div class="grid">
+    <div class="card">
+      <h2>运行参数 <span class="hint">写入 .env 并热加载</span></h2>
+      <div id="cfgForm"></div>
+      <div class="btnrow"><button class="primary" onclick="doSaveConfig()" id="btnCfg">保存参数</button></div>
+    </div>
+    <div class="card">
+      <h2>服务</h2>
+      <div class="kv" id="cfgInfo"></div>
+      <div class="hr"></div>
+      <div class="btnrow">
+        <button class="danger" onclick="doShutdown()">关闭服务</button>
+      </div>
+      <div class="hr"></div>
+      <div style="font-size:11.5px;color:var(--faint);line-height:1.8">
+        关闭后这个页面就断开了。下次启动双击 <code>启动.cmd</code>，
+        会自动拉起服务并打开浏览器，不需要终端。
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══════════ 任务条 ═══════════ -->
+<div class="taskbar" id="taskbar">
+  <div class="head">
+    <span id="tbTitle">任务</span>
+    <div class="progress" id="tbProgress"><i></i></div>
+    <span id="tbPct" class="dim">0%</span>
+    <span id="tbMsg" class="dim" style="max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <span class="spacer"></span>
+    <button onclick="cancelCurrent()" id="tbCancel">取消</button>
+    <button onclick="hideTaskbar()">收起</button>
+  </div>
+  <div class="logbox" id="tbLog"></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

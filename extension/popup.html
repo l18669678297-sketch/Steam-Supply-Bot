@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--dim:#8b949e;
+        --ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+  *{box-sizing:border-box}
+  body{margin:0;width:340px;background:var(--bg);color:var(--fg);
+       font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  header{padding:11px 14px;border-bottom:1px solid var(--line);
+         display:flex;align-items:center;gap:8px}
+  h1{font-size:13px;margin:0;font-weight:600}
+  .badge{padding:1px 7px;border-radius:9px;font-size:10.5px;
+         border:1px solid var(--line);color:var(--dim);margin-left:auto}
+  .b-ok{color:var(--ok);border-color:#1f6f33;background:#0d2818}
+  .b-bad{color:var(--bad);border-color:#7d2429;background:#2b1013}
+  main{padding:12px 14px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;
+       font-size:12px}
+  .row span:first-child{color:var(--dim)}
+  .row span:last-child{font-variant-numeric:tabular-nums}
+  button{width:100%;margin-top:12px;background:#1f6feb;border:1px solid #1f6feb;
+         color:#fff;border-radius:7px;padding:9px;font:inherit;font-size:13px;
+         font-weight:600;cursor:pointer}
+  button:hover:not(:disabled){background:#388bfd}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:#21262d;border-color:var(--line);color:var(--fg);
+               font-weight:400;margin-top:8px}
+  button.ghost:hover{background:#21262d;border-color:var(--acc);color:var(--acc)}
+  .box{margin-top:10px;padding:8px 10px;border-radius:7px;font-size:11.5px;
+       line-height:1.65;border:1px solid}
+  .ok{background:#0d2818;border-color:#1f6f33;color:var(--ok)}
+  .warn{background:#2b2310;border-color:#7d6216;color:var(--warn)}
+  .bad{background:#2b1013;border-color:#7d2429;color:var(--bad)}
+  .dim{color:var(--dim)}
+  code{background:#21262d;padding:1px 4px;border-radius:3px;font-size:11px}
+  .hr{height:1px;background:var(--line);margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Steam Supply Bot</h1>
+  <span id="ver" class="badge" style="margin-left:0">v1.5.1</span>
+  <span id="conn" class="badge">检测中</span>
+</header>
+
+<main>
+  <div class="row"><span>本地服务</span><span id="svc">—</span></div>
+  <div class="row"><span>Steam 登录</span><span id="steamlogin">—</span></div>
+  <div class="row"><span>steamLoginSecure</span><span id="ck1">—</span></div>
+  <div class="row"><span>sessionid</span><span id="ck2">—</span></div>
+  <div class="row"><span>browserid</span><span id="ck3">—</span></div>
+
+  <div class="hr"></div>
+
+  <div class="row"><span>账号名</span>
+    <span><input id="account" value="acc1" style="width:110px;background:#0d1117;
+      border:1px solid var(--line);border-radius:5px;padding:3px 6px;color:var(--fg);
+      font:inherit;font-size:12px"></span></div>
+
+  <label style="display:flex;align-items:center;gap:6px;margin:8px 0 0;
+                font-size:11px;color:#8b949e;cursor:pointer">
+    <input type="checkbox" id="skipVerify" style="margin:0">
+    跳过在线验证直接保存（社区网络不通时用）
+  </label>
+  <button id="bind">绑定到供货机器人</button>
+  <button id="refresh" class="ghost">重新读取</button>
+
+  <div id="msg"></div>
+
+  <div class="hr"></div>
+
+  <div id="dataBlock">
+    <div class="row"><span>钱包余额</span><span id="dWallet">—</span></div>
+    <div class="row"><span>库存件数</span><span id="dInv">—</span></div>
+    <div class="row"><span>可交易 / 可上架</span><span id="dTrade">—</span></div>
+    <div class="row"><span>SteamID</span><span id="dSid" style="font-size:11px">—</span></div>
+    <button id="readData" class="ghost" style="margin-top:10px">重新读取余额和库存</button>
+    <div id="dataMsg"></div>
+    <div class="hr"></div>
+  <div id="uuypBlock">
+    <div class="row"><span>悠悠有品</span><span id="uuypState">未检测</span></div>
+    <button id="btnUuyp" class="ghost" style="margin-top:8px">读取悠悠登录态</button>
+    <div id="uuypMsg"></div>
+  </div>
+
+  <div id="browserSelfTest" style="margin-top:10px;font-size:11px;line-height:1.75">
+      <span class="dim">读不到？先确认浏览器自己能不能打开：</span><br>
+      <a href="https://steamcommunity.com/my/inventory" target="_blank"
+         style="color:#58a6ff">打开我的库存页</a>
+      <span class="dim"> / </span>
+      <a href="https://steamcommunity.com/market/" target="_blank"
+         style="color:#58a6ff">打开市场页</a>
+      <br><span class="dim">能打开 = 网络没问题，那问题在别处；打不开 = 需要加速器</span>
+    </div>
+  </div>
+
+  <div class="hr"></div>
+  <div class="dim" style="font-size:11px;line-height:1.7">
+    扩展借用浏览器自己的登录态读 cookie（含 httpOnly），
+    <b>不经过任何第三方</b>，只发到你本机 <code>127.0.0.1</code>。
+  </div>
+</main>
+
+<script src="uuyp.js"></script>
+<script src="steam-data.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

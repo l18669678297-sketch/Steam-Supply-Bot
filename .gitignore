@@ -1,0 +1,51 @@
+# Local credentials and captures
+.env
+.env.*
+!.env.example
+accounts*.json
+!accounts.example.json
+*.har
+*.pem
+*.key
+*.pfx
+*.cookies
+cookies*.txt
+cookies*.json
+
+# Runtime data, reports, screenshots and logs
+/data/
+/logs/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.log
+*.pid
+*.bak
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.zip
+/ego-steam/
+/_test_practice.py
+/scripts/build_exam_html.py
+/steam-supply-bot-prompt.md
