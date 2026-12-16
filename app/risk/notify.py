@@ -40,8 +40,8 @@ class Notifier:
     def _should_send(self, key: str) -> bool:
         now = time.monotonic()
         assert self._seen is not None
-        last = self._seen.get(key, 0.0)
-        if now - last < DEDUPE_WINDOW:
+        last = self._seen.get(key)
+        if last is not None and now - last < DEDUPE_WINDOW:
             return False
         self._seen[key] = now
         if len(self._seen) > 2000:

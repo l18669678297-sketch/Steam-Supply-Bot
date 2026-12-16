@@ -274,6 +274,17 @@ class TestFingerprint:
 
 
 class TestNotifier:
+    def test_first_alert_and_window_boundary(self, monkeypatch):
+        from types import SimpleNamespace
+        from app.risk import notify
+
+        ticks = iter([0.0, notify.DEDUPE_WINDOW - 1, notify.DEDUPE_WINDOW])
+        monkeypatch.setattr(notify, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+        n = notify.Notifier()
+        assert n._should_send("first")
+        assert not n._should_send("first")
+        assert n._should_send("first")
+
     async def test_local_only_when_disabled(self, session):
         from app.risk.notify import Notifier
 
